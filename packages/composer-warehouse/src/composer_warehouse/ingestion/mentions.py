@@ -58,7 +58,7 @@ def resolve_mention(
     ``works``."""
     features = mention_features(mention.title, mention.composer, mention.raw)
     works = state.caches.work_candidates
-    result = state.matches.resolve(works.key(composer_id), features, works.of(composer_id))
+    result = works.resolve(features, composer_id, state.source.name, mention.id, state.matches)
 
     matched_work_id = result.work_id
     if result.status == "created":
@@ -67,6 +67,8 @@ def resolve_mention(
         matched_work_id = work.id
         works.of(composer_id).append(Candidate(matched_work_id, features))
         state.caches.touched_works.add(matched_work_id)
+    if matched_work_id is not None:
+        works.add_listing(matched_work_id, state.source.name, mention.id)
 
     return result, matched_work_id, features
 

@@ -3,9 +3,13 @@ Scraper.fetch_to_bucket manifest lifecycle, and reading typed docs back."""
 
 import re
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
+from uuid import UUID
 
 import pytest
+from composer_bronze import scraper
 from composer_bronze.bucket import LocalBucket, all_document_run_ids
 from composer_bronze.compact import compact_source
 from composer_bronze.scraper import (
@@ -24,8 +28,24 @@ from composer_schema.testing import FakeSource, mention, person
 
 def test_new_snapshot_id_shape_and_uniqueness() -> None:
     sid = new_snapshot_id()
-    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-[0-9a-f]{8}", sid)
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}-[0-9a-f]{8}", sid)
     assert new_snapshot_id() != new_snapshot_id()
+
+
+def test_same_second_snapshots_replay_in_fetch_order(tmp_path: Path) -> None:
+    bucket = LocalBucket(tmp_path)
+    source = Scraper(FakeSource(records=(person("a"),), name="fake"))
+    # Make the random suffixes sort in reverse order.
+    suffixes = [UUID("ffffffff-0000-4000-8000-000000000000"), UUID("11111111-0000-4000-8000-000000000000")]
+    with (
+        patch.object(scraper, "datetime") as clock,
+        patch.object(scraper.uuid, "uuid4", side_effect=suffixes),
+    ):
+        clock.now.side_effect = [datetime(2026, 1, 1, microsecond=us, tzinfo=UTC) for us in (1, 2)]
+        first = source.fetch_to_bucket(bucket)
+        second = source.fetch_to_bucket(bucket)
+
+    assert all_document_run_ids(bucket, "fake") == [first, second]
 
 
 def test_fetch_yields_adapter_documents() -> None:

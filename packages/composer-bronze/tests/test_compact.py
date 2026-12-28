@@ -269,6 +269,11 @@ def test_compact_bucket_covers_every_source(tmp_path: Path) -> None:
     assert all(len(bucket.list_runs(r.source)) == 1 for r in results)
 
 
+def test_compacted_run_id_preserves_microseconds() -> None:
+    run_id = compacted_run_id("2026-08-01T10:00:00.123456-bbbbbbbb")
+    assert run_id.startswith("2026-08-01T10:00:00.123456-compacted-")
+
+
 def test_compacted_run_id_without_a_timestamp_keeps_the_whole_id() -> None:
     assert re.fullmatch(r"legacy-compacted-[0-9a-f]{8}", compacted_run_id("legacy"))
 

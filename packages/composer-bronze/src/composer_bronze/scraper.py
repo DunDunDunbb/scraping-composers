@@ -25,7 +25,7 @@ from .bucket import Bucket, SnapshotManifest
 
 def new_snapshot_id() -> str:
     """A sortable snapshot id: ISO-8601 UTC timestamp plus a short random suffix."""
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S") + "-" + uuid.uuid4().hex[:8]
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f") + "-" + uuid.uuid4().hex[:8]
 
 
 def _failure(exc: BaseException) -> str:
